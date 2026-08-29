@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Can Ben Beat Up...?</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --accent: #f43f5e;
+      --ben-color: #38bdf8;
+      --text: #f8fafc;
+      --subtext: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem;
+      user-select: none; /* Prevents text highlighting on rapid tapping */
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.25rem;
+    }
+
+    header h1 {
+      font-size: clamp(1.75rem, 5vw, 2.25rem);
+      color: var(--ben-color);
+      margin-bottom: 0.25rem;
+    }
+
+    header p {
+      color: var(--subtext);
+      font-size: clamp(0.95rem, 3vw, 1.1rem);
+    }
+
+    .matchup-container {
+      display: flex;
+      gap: 1rem;
+      width: 100%;
+      max-width: 800px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .vs-badge {
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--accent);
+      background: var(--card-bg);
+      padding: 0.6rem;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 15px rgba(244, 63, 94, 0.3);
+      z-index: 2;
+      flex-shrink: 0;
+    }
+
+    .card {
+      flex: 1;
+      width: 100%;
+      background-color: var(--card-bg);
+      border: 2px solid #334155;
+      border-radius: 16px;
+      padding: 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .card:active {
+      transform: scale(0.98);
+    }
+
+    @media (min-width: 641px) {
+      .card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    /* Left Ben Card Highlighting */
+    #card-ben {
+      border-color: var(--ben-color);
+    }
+
+    /* Right Opponent Card Highlighting */
+    #card-opponent {
+      border-color: var(--accent);
+    }
+
+    .card h2 {
+      font-size: clamp(1.2rem, 4vw, 1.5rem);
+      margin-bottom: 0.75rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #name-ben {
+      color: var(--ben-color);
+    }
+
+    .img-wrapper {
+      width: 100%;
+      height: clamp(180px, 35vh, 300px); /* Dynamically shrinks on small screens */
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      margin-bottom: 0.75rem;
+    }
+
+    .img-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .vote-btn {
+      color: white;
+      border: none;
+      padding: 0.85rem 1rem;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      width: 100%;
+      min-height: 48px; /* Accessible mobile touch target */
+      transition: background 0.2s;
+    }
+
+    .btn-ben {
+      background-color: #0284c7;
+    }
+
+    .btn-opponent {
+      background-color: var(--accent);
+    }
+
+    .score-tracker {
+      margin-top: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--subtext);
+    }
+
+    /* Vertical layout adjustments for phones */
+    @media (max-width: 640px) {
+      body {
+        padding: 0.75rem;
+      }
+
+      .matchup-container {
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .vs-badge {
+        margin: -0.75rem 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Can Ben Beat Up...?</h1>
+    <p id="headline-question">Can Ben beat up this opponent?</p>
+  </header>
+
+  <div class="matchup-container">
+    <!-- Left Card: Ben (Fixed) -->
+    <div class="card" id="card-ben" onclick="vote('ben')">
+      <h2 id="name-ben">Ben</h2>
+      <div class="img-wrapper">
+        <img id="img-ben" src="benj.jpeg" alt="Ben">
+      </div>
+      <button class="vote-btn btn-ben">Ben Wins</button>
+      <div class="score-tracker" id="score-ben">Total Votes: 0</div>
+    </div>
+
+    <div class="vs-badge">VS</div>
+
+    <!-- Right Card: Alternating Opponent -->
+    <div class="card" id="card-opponent" onclick="vote('opponent')">
+      <h2 id="name-opponent">Loading...</h2>
+      <div class="img-wrapper">
+        <img id="img-opponent" src="" alt="Opponent">
+      </div>
+      <button class="vote-btn btn-opponent" id="btn-opp-text">Opponent Wins</button>
+      <div class="score-tracker" id="score-opponent">Total Votes: 0</div>
+    </div>
+  </div>
+
+  <script>
+    let benVotes = 0;
+
+    const opponents = [
+      { id: 1, name: "Tiger Woods", image: "https://encrypted-tbn2.gstatic.com/licensed-image?q=tbn:ANd9GcSU3o-Tglsioach9mCys8slmkgihffODku57NYo5jTMcmV-96Kfoz86_a5pnnvCQnj4fpywfJV_p9r8fJk", votes: 0 },
+      { id: 2, name: "LeBron James", image: "https://encrypted-tbn3.gstatic.com/licensed-image?q=tbn:ANd9GcQDRp-0DadCsgJQwJyMu6zEmM16OwDakhvzIrJ1rwKnUgQkN5fkVWduSSsGfSUnKHaQG_5La1M9SfgpLek", votes: 0 },
+      { id: 3, name: "Rob", image: "rob.jpeg", votes: 0 },
+      { id: 4, name: "Nick", image: "nick.png", votes: 0 },
+      { id: 5, name: "Reid", image: "reid.jpeg", votes: 0 },
+      { id: 6, name: "Aaron Judge", image: "https://encrypted-tbn3.gstatic.com/licensed-image?q=tbn:ANd9GcTuxVNSXHRnleaunhurnTzLoSzoLZiXxOoff2xaeGNRW0oA-hBpMHuAcjTKpYNPTYciCzSotSbab6aNFsM", votes: 0 },
+      { id: 7, name: "Jalen Brunson", image: "https://encrypted-tbn1.gstatic.com/licensed-image?q=tbn:ANd9GcSnfMMgcdXcfBGAIyPk4IRxRjJ-Y4eBTKrNMXAH0_vWIqxmaqWMjHfAx7s-rptIICP0R1VOjrBx-Lmn7Bg", votes: 0 },
+      { id: 8, name: "George Clooney", image: "https://encrypted-tbn3.gstatic.com/licensed-image?q=tbn:ANd9GcQC0nJHeSMtLXDPk2GQENgmmQ-YrcV5XvL5PibPtTomadWLiD5gajQm8d_6gbaOvo0uDiKQHRdaV7IbHPU", votes: 0 },
+      { id: 9, name: "Jessica", image: "Jessica.jpg", votes: 0 }
+    ];
+
+    let currentOpponentIndex = -1;
+    let currentOpponent = null;
+
+    function loadNextOpponent() {
+      let nextIndex = Math.floor(Math.random() * opponents.length);
+      while (nextIndex === currentOpponentIndex) {
+        nextIndex = Math.floor(Math.random() * opponents.length);
+      }
+      currentOpponentIndex = nextIndex;
+      currentOpponent = opponents[currentOpponentIndex];
+
+      document.getElementById("headline-question").textContent = `Can Ben beat up ${currentOpponent.name}?`;
+      document.getElementById("name-opponent").textContent = currentOpponent.name;
+      document.getElementById("img-opponent").src = currentOpponent.image;
+      document.getElementById("btn-opp-text").textContent = `${currentOpponent.name} Wins`;
+      document.getElementById("score-opponent").textContent = `Total Votes: ${currentOpponent.votes}`;
+      document.getElementById("score-ben").textContent = `Total Votes: ${benVotes}`;
+    }
+
+    function vote(winner) {
+      if (winner === 'ben') {
+        benVotes++;
+      } else {
+        currentOpponent.votes++;
+      }
+      loadNextOpponent();
+    }
+
+    loadNextOpponent();
+  </script>
+</body>
+</html>
